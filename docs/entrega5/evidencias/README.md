@@ -1,20 +1,23 @@
 # Evidencias — Entrega 5
 
-Guía completa de ejecución y verificación en [evidencias.md](../evidencias.md).
+Guía de verificación y detalle de resultados en [evidencias.md](../evidencias.md).
 
-## Capturas esperadas
+## Capturas verificadas
 
 ### 1. Despliegue y actualización con Terraform
-- `01-terraform-init-plan.png`: salida de `terraform init` y `terraform plan` mostrando los recursos a crear.
-- `02-terraform-apply-outputs.png`: salida de `terraform apply` hasta `Apply complete!` con los `Outputs` (`frontend_url`, `backend_url`, `worker_url`, topics y función).
-- `03-terraform-update-max-instances.png`: evidencia de actualización incremental cambiando `max_instances` (`plan` + `apply` mostrando solo el cambio en el escalamiento).
-- `04-gcp-consola-recursos.png`: consola de GCP mostrando los 3 servicios de Cloud Run, los 2 topics, la suscripción push y la Cloud Function de 2.ª generación con su disparador Eventarc.
+- `01-terraform-apply-update-outputs.jpeg`: salida de `terraform apply` mostrando actualización incremental (`Apply complete! Resources: 0 added, 4 changed, 0 destroyed`) y los `Outputs` (`frontend_url`, `backend_url`, `worker_url`, `scan_function`, `scan_topic`, `tasks_topic`).
+- `02-gcp-consola-cloudrun.jpeg`: consola de GCP (Cloud Run) mostrando en estado activo los 3 servicios desplegados con Terraform (`mooc-backend-tf`, `mooc-frontend-tf`, `mooc-worker-tf`) y la Cloud Function de 2.ª generación (`mooc-antimalware-scan-tf`, con autenticación requerida).
 
-### 2. Flujo real (Pub/Sub → Cloud Function → Cloud Storage y Worker HLS)
-- `05-frontend-subida-y-video-hls.png`: subida de video desde el frontend desplegado con Terraform y reproducción HLS completada.
-- `06-logs-function-clean.png`: logs de `mooc-antimalware-scan-tf` mostrando `[SCAN-RESULT] ... scan_status=clean`.
-- `07-gcs-metadata-clean.png`: salida de `gcloud storage objects describe` con `scan_status`, `scan_detected`, `scan_at` y `scan_resource_id`.
-- `08-logs-rechazo-y-reintento-idempotente.png`: verificación de rechazo (`scan_status=rejected`, `executable-pe`) y reintento idempotente (`[SCAN-IDEMPOTENT]` sin alterar `scan_at`).
-- `09-logs-worker-sin-antimalware.png`: logs de `mooc-worker-tf` confirmando la transcodificación HLS sin ejecución de la tarea migrada.
+### 2. Flujo real desde el frontend (Pub/Sub → Cloud Function → Cloud Storage y Worker HLS)
+- `03-frontend-subiendo-video.jpeg`: carga del recurso de video («Video de movimiento») desde la interfaz de docencia.
+- `04-frontend-video-procesando.jpeg`: recurso en estado «Procesando» tras completar la subida (`complete-upload`).
+- `05-frontend-video-listo.jpeg`: recurso en estado «Listo» al finalizar la transcodificación HLS.
+- `06-logs-function-clean.jpeg`: logs de `mooc-antimalware-scan-tf` registrando `[SCAN-RESULT] recurso=59b237a3-1609-418f-82c2-af043397c317 objeto=resources/59b237a3-1609-418f-82c2-af043397c317/raw bytes=3340093 scan_status=clean detectado=mp4-mov-m4a`.
+- `07-gcs-objeto-raw.jpeg`: inspección del objeto subido en `gs://mooc-media-equipo-3/resources/59b237a3-1609-418f-82c2-af043397c317/raw` (`size: 3340093`, `metageneration: 2` tras la escritura de metadata por la función).
+- `09-logs-worker-hls-sin-antimalware.jpeg`: logs de `mooc-worker-tf` confirmando recepción por Pub/Sub push (`MessageID: 23525473759148152`), transcodificación HLS de `59b237a3-1609-418f-82c2-af043397c317` (`hls/59b237a3-1609-418f-82c2-af043397c317/master.m3u8`), confirmación `ACK` y ausencia de ejecución de antimalware.
 
-> Esta carpeta contiene únicamente evidencias; no almacenar credenciales, llaves de servicio ni archivos de estado de Terraform.
+### 3. Rechazo de ejecutable e idempotencia ante reintentos
+- `08a-pubsub-reintento-publicacion.jpeg`: republicación de mensaje en `mooc-scan-topic-tf` (`messageIds: 23659932974618483`) y arranque automático de instancia de la función.
+- `08b-logs-rechazo-y-reintento-idempotente.jpeg`: logs de `mooc-antimalware-scan-tf` mostrando primero el rechazo de `pruebas/falso.mp4` (`[SCAN-RESULT] ... scan_status=rejected detectado=executable-pe`) y luego la omisión idempotente al reintentar (`[SCAN-IDEMPOTENT] ... ya escaneado (scan_status=rejected); sin cambios`).
+
+> Esta carpeta contiene únicamente evidencias; no almacena credenciales, llaves de servicio ni archivos de estado de Terraform.
