@@ -35,6 +35,13 @@ resource "google_cloud_run_v2_service" "backend" {
   ingress             = "INGRESS_TRAFFIC_ALL"
   deletion_protection = false
 
+  # La API devuelve un bloque scaling a nivel de servicio (manual_instance_count = 0) que este
+  # código no declara; sin esto, cada plan muestra un cambio que nunca converge. El escalamiento
+  # que sí se gestiona está en template.scaling.
+  lifecycle {
+    ignore_changes = [scaling]
+  }
+
   template {
     service_account                  = google_service_account.backend.email
     timeout                          = "60s"
@@ -127,6 +134,11 @@ resource "google_cloud_run_v2_service" "worker" {
   ingress             = "INGRESS_TRAFFIC_ALL"
   deletion_protection = false
 
+  # Ver el comentario del backend: se ignora el bloque scaling a nivel de servicio.
+  lifecycle {
+    ignore_changes = [scaling]
+  }
+
   template {
     service_account                  = google_service_account.worker.email
     timeout                          = "600s"
@@ -203,6 +215,11 @@ resource "google_cloud_run_v2_service" "frontend" {
   location            = var.region
   ingress             = "INGRESS_TRAFFIC_ALL"
   deletion_protection = false
+
+  # Ver el comentario del backend: se ignora el bloque scaling a nivel de servicio.
+  lifecycle {
+    ignore_changes = [scaling]
+  }
 
   template {
     timeout                          = "60s"
